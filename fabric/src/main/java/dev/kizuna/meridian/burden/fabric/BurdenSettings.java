@@ -31,6 +31,9 @@ record BurdenSettings(double referenceKilograms, double unavailableMultiplier, d
     private static final Set<String> KEYS = Set.of(REFERENCE_KEY, UNAVAILABLE_KEY, OVERLOAD_KEY);
     // 第一版之后才加的键：旧版本导出的设置文件里没有，缺了按默认表运行。参考负重第一版就有，仍须显式配置。
     private static final List<String> ADDED_KEYS = List.of(UNAVAILABLE_KEY, OVERLOAD_KEY);
+    /** 出身连乘后参考负重倍数的下限与上限：再往外已无游戏意义，连乘到 0 或无穷会让构造和倍率失效、在 tick 里抛异常。 */
+    static final double MIN_REFERENCE_SCALE = 1e-3;
+    static final double MAX_REFERENCE_SCALE = 1e3;
 
     BurdenSettings {
         // 参考负重是除数，零、负数和非有限数都会让倍率失真。
@@ -45,6 +48,18 @@ record BurdenSettings(double referenceKilograms, double unavailableMultiplier, d
         if (!Double.isFinite(overloadMultiplier) || overloadMultiplier <= BurdenReading.UNLOADED) {
             throw new IllegalArgumentException(OVERLOAD_KEY + " 必须是大于 1 的有限数：" + overloadMultiplier);
         }
+    }
+
+    static double combinedScale(List<Double> scales) {
+        // 一个出身写了几条就连乘；每条都已校验为正的有限数，但乘积仍可能溢出或下溢，先收在合理范围内。
+        double scale = 1;
+        for (double each : scales) {
+            scale *= each;
+        }
+        if (Double.isNaN(scale)) {
+            return 1;
+        }
+        return Math.clamp(scale, MIN_REFERENCE_SCALE, MAX_REFERENCE_SCALE);
     }
 
     BurdenSettings withReferenceScale(double scale) {

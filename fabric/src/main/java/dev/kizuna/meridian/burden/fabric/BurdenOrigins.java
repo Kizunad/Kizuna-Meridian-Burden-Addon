@@ -31,10 +31,8 @@ public final class BurdenOrigins implements OriginEntrypoint {
 
     static BurdenSettings settingsFor(ServerPlayer player, BurdenSettings settings) {
         // 出身没选、或没带这条天赋，就是设置里的参考负重；读的是出身附属的内存缓存，每 tick 调也不读身体。
-        double scale = 1;
-        for (CarryCapacity capacity : Origins.talents(player, CARRY_CAPACITY)) {
-            scale *= capacity.referenceScale();
-        }
+        var scales = Origins.talents(player, CARRY_CAPACITY).stream().map(CarryCapacity::referenceScale).toList();
+        double scale = BurdenSettings.combinedScale(scales);
         return scale == 1 ? settings : settings.withReferenceScale(scale);
     }
 

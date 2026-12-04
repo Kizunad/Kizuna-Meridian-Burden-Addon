@@ -36,7 +36,7 @@ overload_multiplier = 4.2
 ```
 
 - 这名玩家的参考负重 = `reference_kg` × `reference_scale`：默认 70 kg、倍数 1.25 时是 87.5 kg，背 70 kg 有效负重的行走负荷从 ×2.00 降到 ×1.80。
-- 一个出身写了几条就连乘；没选出身或出身不带这条天赋时就是 `reference_kg`。
+- 一个出身写了几条就连乘；没选出身或出身不带这条天赋时就是 `reference_kg`。连乘结果收在 0.001 到 1000 之间（`BurdenSettings.MIN_REFERENCE_SCALE`、`MAX_REFERENCE_SCALE`），极端数值连乘溢出或下溢也不会让结算出错。
 - 检视读数的参考负重和负重上限跟着变（上限 = (`overload_multiplier` − 1) × 这名玩家的参考负重）；`unavailable_multiplier` 不变。
 - 倍数必须是正的有限数，写成 0、负数或漏写，出身数据读取失败：开服时直接起不来，运行中 `/reload` 时沿用重载前的出身（出身附属的规矩）。
 
