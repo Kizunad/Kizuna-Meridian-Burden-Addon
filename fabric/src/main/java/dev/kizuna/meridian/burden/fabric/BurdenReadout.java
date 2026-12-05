@@ -60,6 +60,37 @@ public final class BurdenReadout {
         return String.join("，", parts);
     }
 
+    /**
+     * 一条档位线：有效负重达到 fromGrams 起算这一档。
+     *
+     * @param fromGrams 起算的有效负重，克
+     */
+    public record TierLine(long fromGrams, BurdenTier tier) {}
+
+    /**
+     * 这份读数下四档各从多少克算起，从轻到超载；超载线设得低、够不着的档不列。
+     * 背包页的负重条照这几条线画，最后一条（超载）就是满格。和悬浮说明里「不到多少千克」是同一组分界。
+     */
+    public static List<TierLine> tierLines(BurdenView view) {
+        double overload = view.overloadMultiplier();
+        var lines = new ArrayList<TierLine>();
+        double from = BurdenReading.UNLOADED;
+        for (BurdenTier tier : TIERS_BELOW_OVERLOAD) {
+            if (from >= overload) {
+                break;
+            }
+            lines.add(new TierLine(grams(from, view), tier));
+            from = tier.below(overload);
+        }
+        lines.add(new TierLine(grams(overload, view), BurdenTier.OVERLOADED));
+        return List.copyOf(lines);
+    }
+
+    private static long grams(double multiplier, BurdenView view) {
+        return Math.round(BurdenTier.kilogramsAt(multiplier, view.referenceKilograms())
+                * BurdenReading.GRAMS_PER_KILOGRAM);
+    }
+
     /** 负重上限的千克数，也就是超载线；别的界面要显示上限时取这里，不另算。 */
     public static double limitKilograms(BurdenView view) {
         return BurdenTier.kilogramsAt(view.overloadMultiplier(), view.referenceKilograms());

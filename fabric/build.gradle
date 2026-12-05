@@ -19,12 +19,16 @@ dependencies {
     compileOnly('dev.kizuna.meridian.origin:fabric') { transitive = false }
     // 有效负重 API 来自必装 Weights 的服务端模块。
     implementation('dev.kizuna.bs3d.weights:server') { transitive = false }
+    // 背包页负重条的档位线登记给 Weights 的客户端模块；只有客户端入口用到，专用服务器上不加载。
+    compileOnly('dev.kizuna.bs3d.weights:client') { transitive = false }
     // 参考负重写在 TOML，安装 JAR 自带解析库；版本目录条目是 Provider，嵌套声明单独写。
     implementation libs.tomlj
     include libs.tomlj
     implementation libs.antlr.runtime
     include libs.antlr.runtime
     testImplementation libs.junit4
+    // 单测核对四档换成负重条三种颜色的那一步，要读 Weights 客户端的档位类型。
+    testImplementation('dev.kizuna.bs3d.weights:client') { transitive = false }
 }
 
 test {

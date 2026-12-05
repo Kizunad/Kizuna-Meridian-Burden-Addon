@@ -44,6 +44,33 @@ public final class BurdenReadoutTest {
     }
 
     @Test
+    public void tierLinesStartWhereTheHoverSaysAndDropUnreachableTiers() {
+        // 默认设置：轻从 0 起，35 kg 起中，70 kg 起重，224 kg 起超载；和悬浮说明里的分界是同一组数。
+        assertEquals(List.of(new BurdenReadout.TierLine(0, BurdenTier.LIGHT),
+                        new BurdenReadout.TierLine(35_000, BurdenTier.MEDIUM),
+                        new BurdenReadout.TierLine(70_000, BurdenTier.HEAVY),
+                        new BurdenReadout.TierLine(224_000, BurdenTier.OVERLOADED)),
+                BurdenReadout.tierLines(view(9_000, 18_000, SEVENTY_KG)));
+        // 出身把参考负重乘到 87.5 kg：每条线跟着挪。
+        assertEquals(List.of(new BurdenReadout.TierLine(0, BurdenTier.LIGHT),
+                        new BurdenReadout.TierLine(43_750, BurdenTier.MEDIUM),
+                        new BurdenReadout.TierLine(87_500, BurdenTier.HEAVY),
+                        new BurdenReadout.TierLine(280_000, BurdenTier.OVERLOADED)),
+                BurdenReadout.tierLines(view(0, 0, new BurdenSettings(87.5, UNAVAILABLE, OVERLOAD))));
+        // 超载线设在 ×1.8：够不着「重」，中之后直接是超载。
+        assertEquals(List.of(new BurdenReadout.TierLine(0, BurdenTier.LIGHT),
+                        new BurdenReadout.TierLine(35_000, BurdenTier.MEDIUM),
+                        new BurdenReadout.TierLine(56_000, BurdenTier.OVERLOADED)),
+                BurdenReadout.tierLines(view(0, 0, new BurdenSettings(70, UNAVAILABLE, 1.8))));
+        // 超载线设在 ×1.2：只剩轻和超载。
+        assertEquals(List.of(new BurdenReadout.TierLine(0, BurdenTier.LIGHT),
+                        new BurdenReadout.TierLine(14_000, BurdenTier.OVERLOADED)),
+                BurdenReadout.tierLines(view(0, 0, new BurdenSettings(70, UNAVAILABLE, 1.2))));
+        // 算不出负重时线照样给得出：线只跟设置和出身有关。
+        assertEquals(4, BurdenReadout.tierLines(BurdenView.unavailable(SEVENTY_KG)).size());
+    }
+
+    @Test
     public void lineAndHoverGiveWeightTierLimitAndExtraLegWork() {
         // 主库存 9 块石头：实重 9 kg，折算负重 18 kg，倍率 1 + 18/70。
         BurdenView light = view(9_000, 18_000, SEVENTY_KG);
